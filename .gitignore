@@ -5,3 +5,8 @@ coverage/
 *.log
 .DS_Store
 .vscode/
+
+# Sources INSEE brutes volumineuses
+backend-node/data/sources/emploi/raw/
+backend-node/data/sources/emploi/processed/DS_RP_EMPLOI_LR_PRINC_2023_data.csv
+backend-node/data/sources/population/raw/

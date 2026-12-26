@@ -39,6 +39,25 @@ const entiteAdministrativeSchema = new mongoose.Schema(
       default: null
     },
 
+    // Nomenclature complémentaire pour les entités issues de COMER.
+    natureZonage: {
+      type: String,
+      enum: ["CDM", "DIS", "CIR", "CPT", null],
+      default: null
+    },
+
+    // Conservation du code de rattachement d'origine lorsqu'il existe.
+    codeParentCog: {
+      type: String,
+      default: null,
+      trim: true
+    },
+
+    sourceCog: {
+      type: String,
+      default: "COG 2026"
+    },
+
     population: {
       type: Number,
       min: 0,
@@ -60,6 +79,9 @@ entiteAdministrativeSchema.index(
   { territoire: 1, code: 1 },
   { unique: true }
 );
+
+entiteAdministrativeSchema.index({ parent: 1 });
+entiteAdministrativeSchema.index({ type: 1 });
 
 module.exports = mongoose.model(
   "EntiteAdministrative",
