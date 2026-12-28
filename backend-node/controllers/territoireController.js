@@ -1,43 +1,22 @@
 const Territoire = require("../models/Territoire");
 const EntiteAdministrative = require("../models/EntiteAdministrative");
 
-const LIMITE_PAR_DEFAUT = 100;
-const LIMITE_MAXIMALE = 500;
-
-function lireParametreEntier(valeur, defaut) {
-  if (valeur === undefined) return defaut;
-
-  if (typeof valeur !== "string" || !/^[1-9]\d*$/.test(valeur)) {
-    return null;
-  }
-
-  const nombre = Number(valeur);
-  return Number.isSafeInteger(nombre) ? nombre : null;
-}
+const {
+  lirePagination,
+  reponsePagination,
+  reponseErreurPagination
+} = require("../utils/pagination");
 
 async function getTerritoires(req, res) {
-  const page = lireParametreEntier(req.query.page, 1);
-  const limit = lireParametreEntier(req.query.limit, LIMITE_PAR_DEFAUT);
+  const pagination = lirePagination(req.query);
 
-  if (
-    page === null ||
-    limit === null ||
-    limit > LIMITE_MAXIMALE ||
-    !Number.isSafeInteger((page - 1) * limit)
-  ) {
-    return res.status(400).json({
-      message: "Paramètres de pagination invalides.",
-      pagination: {
-        pageParDefaut: 1,
-        limiteParDefaut: LIMITE_PAR_DEFAUT,
-        limiteMaximale: LIMITE_MAXIMALE
-      }
-    });
+  if (!pagination) {
+    return reponseErreurPagination(res);
   }
 
+  const { page, limit, skip } = pagination;
+
   const total = await Territoire.countDocuments();
-  const totalPages = Math.ceil(total / limit);
-  const skip = (page - 1) * limit;
 
   const territoires = await Territoire.find()
     .sort({ nom: 1, code: 1 })
@@ -46,14 +25,7 @@ async function getTerritoires(req, res) {
     .lean();
 
   return res.json({
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPreviousPage: page > 1 && totalPages > 0
-    },
+    pagination: reponsePagination(page, limit, total),
     data: territoires
   });
 }

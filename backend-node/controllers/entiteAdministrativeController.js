@@ -12,18 +12,11 @@ const TYPES_ENTITES = [
 
 const NATURES_ZONAGE = ["CDM", "DIS", "CIR", "CPT"];
 
-const LIMITE_PAR_DEFAUT = 100;
-const LIMITE_MAXIMALE = 500;
-
-function lireParametreEntier(valeur, defaut) {
-  if (valeur === undefined) return defaut;
-  if (typeof valeur !== "string" || !/^[1-9]\d*$/.test(valeur)) {
-    return null;
-  }
-
-  const nombre = Number(valeur);
-  return Number.isSafeInteger(nombre) ? nombre : null;
-}
+const {
+  lirePagination,
+  reponsePagination,
+  reponseErreurPagination
+} = require("../utils/pagination");
 
 function validerType(type, res) {
   if (type && !TYPES_ENTITES.includes(type)) {
@@ -31,6 +24,7 @@ function validerType(type, res) {
       message: "Type d'entité administrative invalide.",
       typesAcceptes: TYPES_ENTITES
     });
+
     return false;
   }
 
@@ -38,28 +32,18 @@ function validerType(type, res) {
 }
 
 async function getEntites(req, res) {
-  const filtre = {};
+  const pagination = lirePagination(req.query);
 
-  const page = lireParametreEntier(req.query.page, 1);
-  const limit = lireParametreEntier(req.query.limit, LIMITE_PAR_DEFAUT);
-
-  if (
-    page === null ||
-    limit === null ||
-    limit > LIMITE_MAXIMALE ||
-    !Number.isSafeInteger((page - 1) * limit)
-  ) {
-    return res.status(400).json({
-      message: "Paramètres de pagination invalides.",
-      pagination: {
-        pageParDefaut: 1,
-        limiteParDefaut: LIMITE_PAR_DEFAUT,
-        limiteMaximale: LIMITE_MAXIMALE
-      }
-    });
+  if (!pagination) {
+    return reponseErreurPagination(res);
   }
 
-  if (!validerType(req.query.type, res)) return;
+  const { page, limit, skip } = pagination;
+  const filtre = {};
+
+  if (!validerType(req.query.type, res)) {
+    return;
+  }
 
   if (req.query.type) {
     filtre.type = req.query.type;
@@ -91,8 +75,6 @@ async function getEntites(req, res) {
   }
 
   const total = await EntiteAdministrative.countDocuments(filtre);
-  const totalPages = Math.ceil(total / limit);
-  const skip = (page - 1) * limit;
 
   const entites = await EntiteAdministrative.find(filtre)
     .populate("territoire", "code nom statut")
@@ -103,14 +85,7 @@ async function getEntites(req, res) {
     .lean();
 
   return res.json({
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages,
-      hasNextPage: page < totalPages,
-      hasPreviousPage: page > 1 && totalPages > 0
-    },
+    pagination: reponsePagination(page, limit, total),
     filtres: {
       type: req.query.type || null,
       territoire: req.query.territoire || null,
@@ -123,7 +98,9 @@ async function getEntites(req, res) {
 async function getEntiteByCode(req, res) {
   const filtre = { code: req.params.code };
 
-  if (!validerType(req.query.type, res)) return;
+  if (!validerType(req.query.type, res)) {
+    return;
+  }
 
   if (req.query.type) {
     filtre.type = req.query.type;
