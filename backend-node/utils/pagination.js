@@ -1,3 +1,4 @@
+const { reponseErreur } = require("./apiResponse");
 
 const LIMITE_PAR_DEFAUT = 100;
 const LIMITE_MAXIMALE = 500;
@@ -56,14 +57,19 @@ function reponsePagination(page, limit, total) {
 }
 
 function reponseErreurPagination(res) {
-  return res.status(400).json({
-    message: "Paramètres de pagination invalides.",
-    pagination: {
-      pageParDefaut: 1,
-      limiteParDefaut: LIMITE_PAR_DEFAUT,
-      limiteMaximale: LIMITE_MAXIMALE
+  return reponseErreur(
+    res,
+    400,
+    "PAGINATION_INVALIDE",
+    "Paramètres de pagination invalides.",
+    {
+      pagination: {
+        pageParDefaut: 1,
+        limiteParDefaut: LIMITE_PAR_DEFAUT,
+        limiteMaximale: LIMITE_MAXIMALE
+      }
     }
-  });
+  );
 }
 
 module.exports = {

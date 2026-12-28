@@ -7,6 +7,8 @@ const {
   reponseErreurPagination
 } = require("../utils/pagination");
 
+const { reponseErreur } = require("../utils/apiResponse");
+
 async function getTerritoires(req, res) {
   const pagination = lirePagination(req.query);
 
@@ -36,9 +38,12 @@ async function getTerritoireByCode(req, res) {
   }).lean();
 
   if (!territoire) {
-    return res.status(404).json({
-      message: "Territoire introuvable."
-    });
+    return reponseErreur(
+      res,
+      404,
+      "TERRITOIRE_INTROUVABLE",
+      "Territoire introuvable."
+    );
   }
 
   const entites = await EntiteAdministrative.find({

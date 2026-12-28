@@ -18,12 +18,19 @@ const {
   reponseErreurPagination
 } = require("../utils/pagination");
 
+const { reponseErreur } = require("../utils/apiResponse");
+
 function validerType(type, res) {
   if (type && !TYPES_ENTITES.includes(type)) {
-    res.status(400).json({
-      message: "Type d'entité administrative invalide.",
-      typesAcceptes: TYPES_ENTITES
-    });
+    reponseErreur(
+      res,
+      400,
+      "TYPE_ENTITE_INVALIDE",
+      "Type d'entité administrative invalide.",
+      {
+        typesAcceptes: TYPES_ENTITES
+      }
+    );
 
     return false;
   }
@@ -55,9 +62,12 @@ async function getEntites(req, res) {
     }).lean();
 
     if (!territoire) {
-      return res.status(404).json({
-        message: "Territoire introuvable."
-      });
+      return reponseErreur(
+        res,
+        404,
+        "TERRITOIRE_INTROUVABLE",
+        "Territoire introuvable."
+      );
     }
 
     filtre.territoire = territoire._id;
@@ -65,10 +75,15 @@ async function getEntites(req, res) {
 
   if (req.query.natureZonage) {
     if (!NATURES_ZONAGE.includes(req.query.natureZonage)) {
-      return res.status(400).json({
-        message: "Nature de zonage invalide.",
-        naturesAcceptees: NATURES_ZONAGE
-      });
+      return reponseErreur(
+        res,
+        400,
+        "NATURE_ZONAGE_INVALIDE",
+        "Nature de zonage invalide.",
+        {
+          naturesAcceptees: NATURES_ZONAGE
+        }
+      );
     }
 
     filtre.natureZonage = req.query.natureZonage;
@@ -112,9 +127,12 @@ async function getEntiteByCode(req, res) {
     }).lean();
 
     if (!territoire) {
-      return res.status(404).json({
-        message: "Territoire introuvable."
-      });
+      return reponseErreur(
+        res,
+        404,
+        "TERRITOIRE_INTROUVABLE",
+        "Territoire introuvable."
+      );
     }
 
     filtre.territoire = territoire._id;
@@ -127,17 +145,24 @@ async function getEntiteByCode(req, res) {
     .lean();
 
   if (correspondances.length === 0) {
-    return res.status(404).json({
-      message: "Entité administrative introuvable."
-    });
+    return reponseErreur(
+      res,
+      404,
+      "ENTITE_ADMINISTRATIVE_INTROUVABLE",
+      "Entité administrative introuvable."
+    );
   }
 
   if (correspondances.length > 1) {
-    return res.status(409).json({
-      message:
-        "Plusieurs entités possèdent ce code. Précisez le territoire avec ?territoire=CODE et éventuellement le type avec ?type=TYPE.",
-      code: req.params.code
-    });
+    return reponseErreur(
+      res,
+      409,
+      "CODE_ENTITE_AMBIGU",
+      "Plusieurs entités possèdent ce code. Précisez le territoire avec ?territoire=CODE et éventuellement le type avec ?type=TYPE.",
+      {
+        code: req.params.code
+      }
+    );
   }
 
   return res.json(correspondances[0]);

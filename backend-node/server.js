@@ -5,6 +5,7 @@ const cors = require("cors");
 const mongoose = require("mongoose");
 
 const connectDB = require("./config/database");
+const { reponseErreur } = require("./utils/apiResponse");
 
 const territoiresRoutes = require("./routes/territoires");
 const entitesRoutes = require("./routes/entitesAdministratives");
@@ -22,7 +23,7 @@ app.use(cors({
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (req, res) => {
-  res.json({
+  return res.json({
     application: "France Réelle",
     message: "API opérationnelle",
     version: "1.0.0"
@@ -30,7 +31,7 @@ app.get("/", (req, res) => {
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({
+  return res.json({
     status: mongoose.connection.readyState === 1
       ? "ok"
       : "disconnected",
@@ -42,18 +43,30 @@ app.use("/api/territoires", territoiresRoutes);
 app.use("/api/entites-administratives", entitesRoutes);
 app.use("/api/communes", communesRoutes);
 
+// Route inconnue
 app.use((req, res) => {
-  res.status(404).json({
-    message: "Route introuvable."
-  });
+  return reponseErreur(
+    res,
+    404,
+    "ROUTE_INTROUVABLE",
+    "Route introuvable."
+  );
 });
 
+// Gestionnaire global des erreurs
 app.use((err, req, res, next) => {
   console.error(err);
 
-  res.status(500).json({
-    message: "Une erreur interne est survenue."
-  });
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  return reponseErreur(
+    res,
+    500,
+    "ERREUR_INTERNE",
+    "Une erreur interne est survenue."
+  );
 });
 
 const PORT = process.env.PORT || 3000;
@@ -66,7 +79,11 @@ async function startServer() {
       console.log(`France Réelle API : http://localhost:${PORT}`);
     });
   } catch (error) {
-    console.error("Impossible de démarrer le serveur :", error.message);
+    console.error(
+      "Impossible de démarrer le serveur :",
+      error.message
+    );
+
     process.exit(1);
   }
 }

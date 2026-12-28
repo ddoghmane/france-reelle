@@ -9,6 +9,8 @@ const {
   reponseErreurPagination
 } = require("../utils/pagination");
 
+const { reponseErreur } = require("../utils/apiResponse");
+
 async function getCommunes(req, res) {
   const pagination = lirePagination(req.query);
 
@@ -25,9 +27,12 @@ async function getCommunes(req, res) {
     }).lean();
 
     if (!territoire) {
-      return res.status(404).json({
-        message: "Territoire introuvable."
-      });
+      return reponseErreur(
+        res,
+        404,
+        "TERRITOIRE_INTROUVABLE",
+        "Territoire introuvable."
+      );
     }
 
     filtre.territoire = territoire._id;
@@ -35,10 +40,15 @@ async function getCommunes(req, res) {
 
   if (req.query.typeCog) {
     if (!TYPES_COG.includes(req.query.typeCog)) {
-      return res.status(400).json({
-        message: "Type COG invalide.",
-        typesAcceptes: TYPES_COG
-      });
+      return reponseErreur(
+        res,
+        400,
+        "TYPE_COG_INVALIDE",
+        "Type COG invalide.",
+        {
+          typesAcceptes: TYPES_COG
+        }
+      );
     }
 
     filtre.typeCog = req.query.typeCog;
@@ -81,9 +91,12 @@ async function getCommuneByCode(req, res) {
     }).lean();
 
     if (!territoire) {
-      return res.status(404).json({
-        message: "Territoire introuvable."
-      });
+      return reponseErreur(
+        res,
+        404,
+        "TERRITOIRE_INTROUVABLE",
+        "Territoire introuvable."
+      );
     }
 
     filtre.territoire = territoire._id;
@@ -91,10 +104,15 @@ async function getCommuneByCode(req, res) {
 
   if (req.query.typeCog) {
     if (!TYPES_COG.includes(req.query.typeCog)) {
-      return res.status(400).json({
-        message: "Type COG invalide.",
-        typesAcceptes: TYPES_COG
-      });
+      return reponseErreur(
+        res,
+        400,
+        "TYPE_COG_INVALIDE",
+        "Type COG invalide.",
+        {
+          typesAcceptes: TYPES_COG
+        }
+      );
     }
 
     filtre.typeCog = req.query.typeCog;
@@ -108,17 +126,24 @@ async function getCommuneByCode(req, res) {
     .lean();
 
   if (correspondances.length === 0) {
-    return res.status(404).json({
-      message: "Commune introuvable."
-    });
+    return reponseErreur(
+      res,
+      404,
+      "COMMUNE_INTROUVABLE",
+      "Commune introuvable."
+    );
   }
 
   if (correspondances.length > 1) {
-    return res.status(409).json({
-      message:
-        "Plusieurs communes possèdent ce code. Précisez le type COG avec ?typeCog=COM ou ?typeCog=COMD, et éventuellement le territoire.",
-      code: req.params.code
-    });
+    return reponseErreur(
+      res,
+      409,
+      "CODE_COMMUNE_AMBIGU",
+      "Plusieurs communes possèdent ce code. Précisez le type COG avec ?typeCog=COM ou ?typeCog=COMD, et éventuellement le territoire.",
+      {
+        code: req.params.code
+      }
+    );
   }
 
   return res.json(correspondances[0]);
