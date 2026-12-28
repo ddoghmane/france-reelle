@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const entiteAdministrativeSchema = new mongoose.Schema(
@@ -39,14 +40,12 @@ const entiteAdministrativeSchema = new mongoose.Schema(
       default: null
     },
 
-    // Nomenclature complémentaire pour les entités issues de COMER.
     natureZonage: {
       type: String,
       enum: ["CDM", "DIS", "CIR", "CPT", null],
       default: null
     },
 
-    // Conservation du code de rattachement d'origine lorsqu'il existe.
     codeParentCog: {
       type: String,
       default: null,
@@ -75,8 +74,10 @@ const entiteAdministrativeSchema = new mongoose.Schema(
   }
 );
 
+// Un code peut être partagé par une région et un département.
+// Le type fait donc partie de l'identité administrative.
 entiteAdministrativeSchema.index(
-  { territoire: 1, code: 1 },
+  { territoire: 1, code: 1, type: 1 },
   { unique: true }
 );
 
