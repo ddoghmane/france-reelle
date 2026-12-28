@@ -120,8 +120,15 @@ async function getCommuneByCode(req, res) {
 
   const correspondances = await Commune.find(filtre)
     .populate("territoire", "code nom statut")
-    .populate("entiteAdministrative", "code nom type")
     .populate("parent", "code nom typeCog")
+    .populate({
+      path: "entiteAdministrative",
+      select: "code nom type parent",
+      populate: {
+        path: "parent",
+        select: "code nom type"
+      }
+    })
     .limit(2)
     .lean();
 
@@ -153,3 +160,4 @@ module.exports = {
   getCommunes,
   getCommuneByCode
 };
+

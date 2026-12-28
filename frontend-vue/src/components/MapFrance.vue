@@ -1,10 +1,18 @@
-
+vue
 <template>
   <div class="map-container">
     <div ref="mapElement" id="map"></div>
 
+    <div v-if="chargementCommunes" class="map-status">
+      Chargement des contours communaux...
+    </div>
+
     <div v-if="erreur" class="map-error">
       {{ erreur }}
+    </div>
+
+    <div v-else-if="erreurCommunes" class="map-error">
+      {{ erreurCommunes }}
     </div>
   </div>
 </template>
@@ -26,16 +34,30 @@ const props = defineProps({
     type: String,
     default: null,
   },
+
+  selectedCommuneCode: {
+    type: String,
+    default: null,
+  },
 });
 
-const emit = defineEmits(["select"]);
+const emit = defineEmits([
+  "select",
+  "select-commune",
+]);
 
 const mapElement = ref(null);
+
 const erreur = ref("");
+const erreurCommunes = ref("");
+const chargementCommunes = ref(false);
 
 let map = null;
 let geoJsonLayer = null;
+let communesLayer = null;
 let boundsFrance = null;
+
+let requeteCommunesId = 0;
 
 const centreFrance = [46.603354, 1.888334];
 
@@ -57,10 +79,7 @@ function estMetropolitain(feature) {
   return /^(0[1-9]|[1-8][0-9]|9[0-5]|2A|2B)$/.test(code);
 }
 
-function styleDepartement(
-  selected = false,
-  hovered = false
-) {
+function styleDepartement(selected = false, hovered = false) {
   return {
     color: selected
       ? "#F0C878"
@@ -90,12 +109,40 @@ function styleDepartement(
   };
 }
 
+function styleCommune(selected = false, hovered = false) {
+  return {
+    color: selected
+      ? "#F0C878"
+      : hovered
+        ? "#E9D19A"
+        : "#C5CBB8",
+
+    weight: selected
+      ? 3
+      : hovered
+        ? 2
+        : 0.8,
+
+    opacity: 1,
+
+    fillColor: selected
+      ? "#D5A653"
+      : hovered
+        ? "#9AAB82"
+        : "#617A62",
+
+    fillOpacity: selected
+      ? 0.85
+      : hovered
+        ? 0.75
+        : 0.48,
+  };
+}
+
 function actualiserSelection(code, zoomer = true) {
   if (!geoJsonLayer || !map) return;
 
-  const cible = code
-    ? normaliserCode(code)
-    : null;
+  const cible = code ? normaliserCode(code) : null;
 
   let departementTrouve = false;
 
@@ -104,9 +151,7 @@ function actualiserSelection(code, zoomer = true) {
       cible !== null &&
       codeFeature(layer.feature) === cible;
 
-    layer.setStyle(
-      styleDepartement(Boolean(selected))
-    );
+    layer.setStyle(styleDepartement(Boolean(selected)));
 
     if (selected) {
       departementTrouve = true;
@@ -134,21 +179,221 @@ function actualiserSelection(code, zoomer = true) {
   }
 }
 
-watch(
-  () => props.selectedCode,
-  (code) => {
-    actualiserSelection(code);
+function actualiserSelectionCommune(code) {
+  if (!communesLayer) return;
+
+  const cible = code ? String(code) : null;
+
+  communesLayer.eachLayer((layer) => {
+    const codeCommune = String(
+      layer.feature?.properties?.code ?? ""
+    );
+
+    const selected =
+      cible !== null && codeCommune === cible;
+
+    layer.setStyle(styleCommune(Boolean(selected)));
+  });
+}
+
+function supprimerCommunes() {
+  if (communesLayer && map) {
+    map.removeLayer(communesLayer);
   }
-);
+
+  communesLayer = null;
+}
 
 function selectionnerSurCarte(feature) {
   const code = codeFeature(feature);
   const nom = feature.properties?.nom ?? "Inconnu";
 
-  console.log("Département cliqué :", code, nom);
-
   emit("select", code);
+
+  console.log(
+    "Département sélectionné :",
+    code,
+    nom
+  );
 }
+
+function selectionnerCommuneSurCarte(feature) {
+  const properties = feature.properties ?? {};
+  const code = String(properties.code ?? "");
+
+  if (!code) return;
+
+  emit("select-commune", {
+    code,
+    nom: properties.nom ?? "Commune inconnue",
+    codeDepartement: properties.codeDepartement ?? null,
+    codeRegion: properties.codeRegion ?? null,
+  });
+
+  console.log(
+    "Commune sélectionnée :",
+    code,
+    properties.nom
+  );
+}
+
+async function chargerCommunes(codeDepartement) {
+  const identifiantRequete = ++requeteCommunesId;
+
+  erreurCommunes.value = "";
+  chargementCommunes.value = true;
+
+  supprimerCommunes();
+
+  try {
+    const url = new URL(
+      "https://geo.api.gouv.fr/communes"
+    );
+
+    url.searchParams.set(
+      "codeDepartement",
+      codeDepartement
+    );
+
+    url.searchParams.set(
+      "fields",
+      "nom,code,codeDepartement,codeRegion"
+    );
+
+    url.searchParams.set("format", "geojson");
+    url.searchParams.set("geometry", "contour");
+
+    const response = await fetch(url.toString());
+
+    if (!response.ok) {
+      throw new Error(
+        `Impossible de charger les communes : HTTP ${response.status}`
+      );
+    }
+
+    const geojson = await response.json();
+
+    if (identifiantRequete !== requeteCommunesId) {
+      return;
+    }
+
+    if (
+      !geojson.features ||
+      !Array.isArray(geojson.features) ||
+      geojson.features.length === 0
+    ) {
+      throw new Error(
+        "Aucune commune trouvée pour ce département."
+      );
+    }
+
+    communesLayer = L.geoJSON(geojson, {
+      pane: "communesPane",
+      interactive: true,
+
+      style: () => styleCommune(),
+
+      onEachFeature: (feature, layer) => {
+        const properties = feature.properties ?? {};
+        const code = properties.code ?? "";
+        const nom = properties.nom ?? "Commune inconnue";
+
+        layer.bindTooltip(
+          `${code} — ${nom}`,
+          {
+            sticky: true,
+            direction: "top",
+          }
+        );
+
+        layer.on("mouseover", () => {
+          const selected =
+            String(props.selectedCommuneCode) === String(code);
+
+          layer.setStyle(styleCommune(selected, true));
+        });
+
+        layer.on("mouseout", () => {
+          const selected =
+            String(props.selectedCommuneCode) === String(code);
+
+          layer.setStyle(styleCommune(selected));
+        });
+
+        layer.on("click", (event) => {
+          L.DomEvent.stopPropagation(event);
+          selectionnerCommuneSurCarte(feature);
+        });
+      },
+    });
+
+    communesLayer.addTo(map);
+    communesLayer.bringToFront();
+
+    const bounds = communesLayer.getBounds();
+
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, {
+        padding: [25, 25],
+        maxZoom: 11,
+      });
+    }
+
+    actualiserSelectionCommune(
+      props.selectedCommuneCode
+    );
+
+    console.log(
+      `${geojson.features.length} communes chargées pour le département ${codeDepartement}.`
+    );
+  } catch (error) {
+    if (identifiantRequete !== requeteCommunesId) {
+      return;
+    }
+
+    console.error(
+      "Erreur de chargement des communes :",
+      error
+    );
+
+    erreurCommunes.value =
+      error.message ||
+      "Impossible de charger les contours des communes.";
+  } finally {
+    if (identifiantRequete === requeteCommunesId) {
+      chargementCommunes.value = false;
+    }
+  }
+}
+
+watch(
+  () => props.selectedCode,
+  async (code) => {
+    if (!map) return;
+
+    if (!code) {
+      requeteCommunesId++;
+      supprimerCommunes();
+
+      erreurCommunes.value = "";
+      chargementCommunes.value = false;
+
+      actualiserSelection(null);
+      return;
+    }
+
+    actualiserSelection(code);
+
+    await chargerCommunes(normaliserCode(code));
+  }
+);
+
+watch(
+  () => props.selectedCommuneCode,
+  (code) => {
+    actualiserSelectionCommune(code);
+  }
+);
 
 onMounted(async () => {
   try {
@@ -157,6 +402,12 @@ onMounted(async () => {
       scrollWheelZoom: true,
       preferCanvas: false,
     });
+
+    // Panneau dédié aux communes, au-dessus des départements.
+    map.createPane("communesPane");
+
+    map.getPane("communesPane").style.zIndex = "450";
+    map.getPane("communesPane").style.pointerEvents = "auto";
 
     L.tileLayer(
       "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -194,9 +445,7 @@ onMounted(async () => {
 
     geoJsonLayer = L.geoJSON(geojson, {
       filter: estMetropolitain,
-
       interactive: true,
-
       style: () => styleDepartement(),
 
       onEachFeature: (feature, layer) => {
@@ -215,25 +464,18 @@ onMounted(async () => {
           const selected =
             normaliserCode(props.selectedCode) === code;
 
-          layer.setStyle(
-            styleDepartement(selected, true)
-          );
-
-          layer.bringToFront();
+          layer.setStyle(styleDepartement(selected, true));
         });
 
         layer.on("mouseout", () => {
           const selected =
             normaliserCode(props.selectedCode) === code;
 
-          layer.setStyle(
-            styleDepartement(selected)
-          );
+          layer.setStyle(styleDepartement(selected));
         });
 
         layer.on("click", (event) => {
           L.DomEvent.stopPropagation(event);
-
           selectionnerSurCarte(feature);
         });
       },
@@ -251,7 +493,6 @@ onMounted(async () => {
       map.setView(centreFrance, 6);
     }
 
-    // Diagnostic : clic sur le fond de la carte.
     map.on("click", (event) => {
       console.log(
         "Clic sur le fond de la carte :",
@@ -259,15 +500,20 @@ onMounted(async () => {
       );
     });
 
-    actualiserSelection(props.selectedCode, false);
-
     await nextTick();
-
     map.invalidateSize();
 
     console.log(
       "Carte interactive initialisée correctement."
     );
+
+    if (props.selectedCode) {
+      actualiserSelection(props.selectedCode);
+
+      await chargerCommunes(
+        normaliserCode(props.selectedCode)
+      );
+    }
   } catch (error) {
     console.error(
       "Erreur pendant l'initialisation de la carte :",
@@ -281,10 +527,14 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  requeteCommunesId++;
+
   if (map) {
     map.remove();
+
     map = null;
     geoJsonLayer = null;
+    communesLayer = null;
   }
 });
 </script>
@@ -323,18 +573,25 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-:deep(.leaflet-tooltip) {
-  background: #17231b;
-  color: #f2ead8;
+.map-status {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  padding: 9px 14px;
   border: 1px solid #a88b58;
-  border-radius: 6px;
-  box-shadow: none;
-  padding: 7px 10px;
+  border-radius: 8px;
+  background: #17231b;
+  color: #f0c878;
+  font-size: 12px;
+  pointer-events: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   #map {
     height: 390px;
   }
 }
 </style>
+
