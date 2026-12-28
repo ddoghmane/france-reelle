@@ -12,22 +12,59 @@ const TYPES_ENTITES = [
 
 const NATURES_ZONAGE = ["CDM", "DIS", "CIR", "CPT"];
 
+const LIMITE_PAR_DEFAUT = 100;
+const LIMITE_MAXIMALE = 500;
+
+function lireParametreEntier(valeur, defaut) {
+  if (valeur === undefined) return defaut;
+  if (typeof valeur !== "string" || !/^[1-9]\d*$/.test(valeur)) {
+    return null;
+  }
+
+  const nombre = Number(valeur);
+  return Number.isSafeInteger(nombre) ? nombre : null;
+}
+
+function validerType(type, res) {
+  if (type && !TYPES_ENTITES.includes(type)) {
+    res.status(400).json({
+      message: "Type d'entité administrative invalide.",
+      typesAcceptes: TYPES_ENTITES
+    });
+    return false;
+  }
+
+  return true;
+}
+
 async function getEntites(req, res) {
   const filtre = {};
 
-  // Filtrage par type administratif
-  if (req.query.type) {
-    if (!TYPES_ENTITES.includes(req.query.type)) {
-      return res.status(400).json({
-        message: "Type d'entité administrative invalide.",
-        typesAcceptes: TYPES_ENTITES
-      });
-    }
+  const page = lireParametreEntier(req.query.page, 1);
+  const limit = lireParametreEntier(req.query.limit, LIMITE_PAR_DEFAUT);
 
+  if (
+    page === null ||
+    limit === null ||
+    limit > LIMITE_MAXIMALE ||
+    !Number.isSafeInteger((page - 1) * limit)
+  ) {
+    return res.status(400).json({
+      message: "Paramètres de pagination invalides.",
+      pagination: {
+        pageParDefaut: 1,
+        limiteParDefaut: LIMITE_PAR_DEFAUT,
+        limiteMaximale: LIMITE_MAXIMALE
+      }
+    });
+  }
+
+  if (!validerType(req.query.type, res)) return;
+
+  if (req.query.type) {
     filtre.type = req.query.type;
   }
 
-  // Filtrage par territoire
   if (req.query.territoire) {
     const territoire = await Territoire.findOne({
       code: req.query.territoire
@@ -42,7 +79,6 @@ async function getEntites(req, res) {
     filtre.territoire = territoire._id;
   }
 
-  // Filtrage par nature de zonage COMER
   if (req.query.natureZonage) {
     if (!NATURES_ZONAGE.includes(req.query.natureZonage)) {
       return res.status(400).json({
@@ -54,14 +90,27 @@ async function getEntites(req, res) {
     filtre.natureZonage = req.query.natureZonage;
   }
 
+  const total = await EntiteAdministrative.countDocuments(filtre);
+  const totalPages = Math.ceil(total / limit);
+  const skip = (page - 1) * limit;
+
   const entites = await EntiteAdministrative.find(filtre)
     .populate("territoire", "code nom statut")
     .populate("parent", "code nom type natureZonage")
-    .sort({ nom: 1 })
+    .sort({ nom: 1, code: 1, type: 1 })
+    .skip(skip)
+    .limit(limit)
     .lean();
 
-  res.json({
-    total: entites.length,
+  return res.json({
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1 && totalPages > 0
+    },
     filtres: {
       type: req.query.type || null,
       territoire: req.query.territoire || null,
@@ -72,11 +121,14 @@ async function getEntites(req, res) {
 }
 
 async function getEntiteByCode(req, res) {
-  const filtre = {
-    code: req.params.code
-  };
+  const filtre = { code: req.params.code };
 
-  // Le code du territoire permet de préciser la recherche.
+  if (!validerType(req.query.type, res)) return;
+
+  if (req.query.type) {
+    filtre.type = req.query.type;
+  }
+
   if (req.query.territoire) {
     const territoire = await Territoire.findOne({
       code: req.query.territoire
@@ -89,17 +141,6 @@ async function getEntiteByCode(req, res) {
     }
 
     filtre.territoire = territoire._id;
-  }
-
-  if (req.query.type) {
-    if (!TYPES_ENTITES.includes(req.query.type)) {
-      return res.status(400).json({
-        message: "Type d'entité administrative invalide.",
-        typesAcceptes: TYPES_ENTITES
-      });
-    }
-
-    filtre.type = req.query.type;
   }
 
   const correspondances = await EntiteAdministrative.find(filtre)
@@ -116,12 +157,13 @@ async function getEntiteByCode(req, res) {
 
   if (correspondances.length > 1) {
     return res.status(409).json({
-      message: "Plusieurs entités possèdent ce code. Précisez le territoire avec ?territoire=CODE.",
+      message:
+        "Plusieurs entités possèdent ce code. Précisez le territoire avec ?territoire=CODE et éventuellement le type avec ?type=TYPE.",
       code: req.params.code
     });
   }
 
-  res.json(correspondances[0]);
+  return res.json(correspondances[0]);
 }
 
 module.exports = {
