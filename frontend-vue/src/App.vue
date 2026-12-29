@@ -78,60 +78,76 @@ vue
         <section class="metrics-grid">
           <article class="metric-card">
             <div class="metric-top">
-              <span class="metric-label">DÉPARTEMENTS</span>
-              <span class="metric-icon">▦</span>
+              <span class="metric-label">POPULATION TOTALE</span>
+              <span class="metric-icon">◎</span>
             </div>
 
             <strong class="metric-value">
-              {{ chargement
-                ? "—"
-                : departements.length.toLocaleString("fr-FR") }}
+              {{ chargementStatistiques
+                ? "…"
+                : formaterNombre(statistiques?.population?.totale) }}
             </strong>
 
             <span class="metric-caption">
-              Entités administratives recensées
+              {{ libelleTerritoireStatistiques }}
             </span>
           </article>
 
           <article class="metric-card">
             <div class="metric-top">
-              <span class="metric-label">TERRITOIRES</span>
-              <span class="metric-icon">⌖</span>
+              <span class="metric-label">POPULATION ACTIVE</span>
+              <span class="metric-icon">↗</span>
             </div>
 
-            <strong class="metric-value">France</strong>
+            <strong class="metric-value">
+              {{ chargementStatistiques
+                ? "…"
+                : formaterNombre(statistiques?.emploi?.populationActive15a64) }}
+            </strong>
 
             <span class="metric-caption">
-              Métropole et outre-mer
+              Actifs de 15 à 64 ans
             </span>
           </article>
 
           <article class="metric-card">
             <div class="metric-top">
-              <span class="metric-label">RÉFÉRENTIEL</span>
+              <span class="metric-label">TAUX DE CHÔMAGE</span>
               <span class="metric-icon">◇</span>
             </div>
 
-            <strong class="metric-value">2026</strong>
+            <strong class="metric-value">
+              {{ chargementStatistiques
+                ? "…"
+                : formaterPourcentage(statistiques?.emploi?.tauxChomage15a64Pct) }}
+            </strong>
 
             <span class="metric-caption">
-              Code officiel géographique
+              Chômage des 15–64 ans
             </span>
           </article>
 
           <article class="metric-card">
             <div class="metric-top">
-              <span class="metric-label">DONNÉES STATISTIQUES</span>
+              <span class="metric-label">ÉLÈVES ET ÉTUDIANTS</span>
               <span class="metric-icon">▤</span>
             </div>
 
-            <strong class="metric-value">2023</strong>
+            <strong class="metric-value">
+              {{ chargementStatistiques
+                ? "…"
+                : formaterNombre(statistiques?.emploi?.elevesEtudiantsStagiaires15Plus) }}
+            </strong>
 
             <span class="metric-caption">
-              Recensement de la population
+              Élèves, étudiants et stagiaires
             </span>
           </article>
         </section>
+
+        <p v-if="erreurStatistiques" class="metric-caption">
+          {{ erreurStatistiques }}
+        </p>
 
         <section class="workspace">
           <div class="map-panel panel">
@@ -302,6 +318,12 @@ vue
             </div>
           </aside>
         </section>
+
+        <!-- GRAPHIQUE DE LA STRUCTURE DEMOGRAPHIQUE -->
+        <StatistiquesPopulation
+          :population="statistiques?.population ?? null"
+          :chargement="chargementStatistiques"
+        />
 
         <!-- FICHE COMMUNALE -->
         <section
@@ -500,6 +522,7 @@ vue
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import MapFrance from "./components/MapFrance.vue";
+import StatistiquesPopulation from "./components/StatistiquesPopulation.vue";
 import api from "./services/api";
 
 const navigation = [
@@ -531,6 +554,91 @@ const chargementPresentation = ref(false);
 
 let requeteCommuneId = 0;
 
+const statistiques = ref(null);
+const chargementStatistiques = ref(false);
+const erreurStatistiques = ref("");
+let requeteStatistiquesId = 0;
+
+const libelleTerritoireStatistiques = computed(() => {
+  if (communeSelectionnee.value) {
+    return `Commune · ${communeSelectionnee.value.nom}`;
+  }
+
+  if (selection.value) {
+    return `Département · ${selection.value.nom}`;
+  }
+
+  return "France entière";
+});
+
+function formaterNombre(valeur) {
+  if (valeur === null || valeur === undefined || !Number.isFinite(Number(valeur))) {
+    return "—";
+  }
+
+  return Math.round(Number(valeur)).toLocaleString("fr-FR");
+}
+
+function formaterPourcentage(valeur) {
+  if (valeur === null || valeur === undefined || !Number.isFinite(Number(valeur))) {
+    return "—";
+  }
+
+  return `${Number(valeur).toLocaleString("fr-FR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} %`;
+}
+
+async function chargerStatistiques(type = "global", code = null) {
+  const identifiantRequete = ++requeteStatistiquesId;
+
+  chargementStatistiques.value = true;
+  erreurStatistiques.value = "";
+
+  let endpoint = "/statistiques";
+  let configuration = {
+    params: {
+      annee: 2023,
+      typeCog: "COM",
+    },
+  };
+
+  if (type === "departement") {
+    endpoint = `/statistiques/departement/${encodeURIComponent(code)}`;
+    configuration = {};
+  } else if (type === "commune") {
+    endpoint = `/statistiques/commune/${encodeURIComponent(code)}`;
+    configuration = {
+      params: {
+        typeCog: "COM",
+      },
+    };
+  }
+
+  try {
+    const response = await api.get(endpoint, configuration);
+
+    if (identifiantRequete !== requeteStatistiquesId) return;
+
+    statistiques.value =
+      response.data.statistiques ?? response.data;
+  } catch (error) {
+    if (identifiantRequete !== requeteStatistiquesId) return;
+
+    console.error("Erreur lors du chargement des statistiques :", error);
+
+    statistiques.value = null;
+    erreurStatistiques.value =
+      error.response?.data?.message ||
+      "Impossible de charger les statistiques territoriales.";
+  } finally {
+    if (identifiantRequete === requeteStatistiquesId) {
+      chargementStatistiques.value = false;
+    }
+  }
+}
+
 function selectionnerDepartement(code) {
   const codeNormalise = String(code);
 
@@ -545,11 +653,13 @@ function selectionnerDepartement(code) {
   selection.value = departement;
 
   effacerCommune();
+  chargerStatistiques("departement", codeNormalise);
 }
 
 function effacerSelection() {
   selection.value = null;
   effacerCommune();
+  chargerStatistiques("global");
 }
 
 function effacerCommune() {
@@ -627,6 +737,8 @@ async function selectionnerCommune(feature) {
     code,
     nom,
   };
+
+  chargerStatistiques("commune", code);
 
   ficheCommune.value = null;
   presentationCommune.value = null;
@@ -708,7 +820,10 @@ async function chargerDepartements() {
   }
 }
 
-onMounted(chargerDepartements);
+onMounted(() => {
+  chargerDepartements();
+  chargerStatistiques("global");
+});
 </script>
 
 <style scoped>
