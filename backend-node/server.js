@@ -10,6 +10,7 @@ const { reponseErreur } = require("./utils/apiResponse");
 const territoiresRoutes = require("./routes/territoires");
 const entitesRoutes = require("./routes/entitesAdministratives");
 const communesRoutes = require("./routes/communes");
+const statistiquesRoutes = require("./routes/statistiques");
 
 const app = express();
 
@@ -42,6 +43,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/territoires", territoiresRoutes);
 app.use("/api/entites-administratives", entitesRoutes);
 app.use("/api/communes", communesRoutes);
+app.use("/api/statistiques", statistiquesRoutes);
 
 // Route inconnue
 app.use((req, res) => {
