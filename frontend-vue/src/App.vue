@@ -75,6 +75,17 @@ vue
           </div>
         </section>
 
+        <ComparateurTerritorial
+          v-if="sectionActive === 'Comparateur'"
+          :departements="departements"
+        />
+
+        <SecuriteTerritoriale
+          v-else-if="sectionActive === 'Sécurité'"
+          :departements="departements"
+        />
+
+        <template v-else>
         <section class="metrics-grid">
           <article class="metric-card">
             <div class="metric-top">
@@ -514,6 +525,7 @@ vue
           <span>Explorer · Comprendre · Comparer</span>
           <span>Sources : INSEE · COG · Wikipédia</span>
         </footer>
+        </template>
       </div>
     </main>
   </div>
@@ -523,6 +535,8 @@ vue
 import { computed, onMounted, ref } from "vue";
 import MapFrance from "./components/MapFrance.vue";
 import StatistiquesPopulation from "./components/StatistiquesPopulation.vue";
+import ComparateurTerritorial from "./components/ComparateurTerritorial.vue";
+import SecuriteTerritoriale from "./components/SecuriteTerritoriale.vue";
 import api from "./services/api";
 
 const navigation = [
@@ -532,6 +546,8 @@ const navigation = [
   { label: "Départements", icon: "▤" },
   { label: "Régions", icon: "◇" },
   { label: "Statistiques", icon: "▥" },
+  { label: "Comparateur", icon: "⇄" },
+  { label: "Sécurité", icon: "⚑" },
   { label: "Historique COG", icon: "◷" },
 ];
 

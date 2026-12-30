@@ -11,6 +11,7 @@ const territoiresRoutes = require("./routes/territoires");
 const entitesRoutes = require("./routes/entitesAdministratives");
 const communesRoutes = require("./routes/communes");
 const statistiquesRoutes = require("./routes/statistiques");
+const securiteRoutes = require("./routes/securite");
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use("/api/territoires", territoiresRoutes);
 app.use("/api/entites-administratives", entitesRoutes);
 app.use("/api/communes", communesRoutes);
 app.use("/api/statistiques", statistiquesRoutes);
+app.use("/api/securite", securiteRoutes);
 
 // Route inconnue
 app.use((req, res) => {
