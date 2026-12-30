@@ -82,60 +82,60 @@ function estMetropolitain(feature) {
 function styleDepartement(selected = false, hovered = false) {
   return {
     color: selected
-      ? "#F0C878"
+      ? "#72B7C4"
       : hovered
-        ? "#E9D19A"
-        : "#A9B49F",
+        ? "#9AB8A8"
+        : "#819187",
 
     weight: selected
-      ? 3
+      ? 2.5
       : hovered
-        ? 2.5
+        ? 2
         : 1,
 
     opacity: 1,
 
     fillColor: selected
-      ? "#C69B52"
+      ? "#245568"
       : hovered
-        ? "#829778"
-        : "#526C58",
+        ? "#526F62"
+        : "#354B40",
 
     fillOpacity: selected
-      ? 0.75
+      ? 0.48
       : hovered
-        ? 0.65
-        : 0.42,
+        ? 0.38
+        : 0.22,
   };
 }
 
 function styleCommune(selected = false, hovered = false) {
   return {
     color: selected
-      ? "#F0C878"
+      ? "#72B7C4"
       : hovered
-        ? "#E9D19A"
-        : "#C5CBB8",
+        ? "#A7C2B2"
+        : "#A0ADA1",
 
     weight: selected
-      ? 3
+      ? 2
       : hovered
-        ? 2
-        : 0.8,
+        ? 1.5
+        : 0.7,
 
     opacity: 1,
 
     fillColor: selected
-      ? "#D5A653"
+      ? "#28647A"
       : hovered
-        ? "#9AAB82"
-        : "#617A62",
+        ? "#526F62"
+        : "#354B40",
 
     fillOpacity: selected
-      ? 0.85
+      ? 0.55
       : hovered
-        ? 0.75
-        : 0.48,
+        ? 0.35
+        : 0.18,
   };
 }
 

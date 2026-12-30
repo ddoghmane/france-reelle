@@ -85,6 +85,10 @@ vue
           :departements="departements"
         />
 
+        <DemographieDiversite
+          v-else-if="sectionActive === 'Démographie'"
+        />
+
         <template v-else>
         <section class="metrics-grid">
           <article class="metric-card">
@@ -537,6 +541,7 @@ import MapFrance from "./components/MapFrance.vue";
 import StatistiquesPopulation from "./components/StatistiquesPopulation.vue";
 import ComparateurTerritorial from "./components/ComparateurTerritorial.vue";
 import SecuriteTerritoriale from "./components/SecuriteTerritoriale.vue";
+import DemographieDiversite from "./components/DemographieDiversite.vue";
 import api from "./services/api";
 
 const navigation = [
@@ -548,6 +553,7 @@ const navigation = [
   { label: "Statistiques", icon: "▥" },
   { label: "Comparateur", icon: "⇄" },
   { label: "Sécurité", icon: "⚑" },
+  { label: "Démographie", icon: "◉" },
   { label: "Historique COG", icon: "◷" },
 ];
 
