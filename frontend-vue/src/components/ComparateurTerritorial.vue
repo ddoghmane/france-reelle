@@ -359,8 +359,8 @@ onBeforeUnmount(() => {
       <div class="comparison-table">
         <div class="comparison-row comparison-header">
           <span>Indicateur</span>
-          <span>{{ nomDepartement(codeA) }}</span>
-          <span>{{ nomDepartement(codeB) }}</span>
+          <span>{{ nomTerritoire(codeA) }}</span>
+          <span>{{ nomTerritoire(codeB) }}</span>
           <span>Écart (A - B)</span>
         </div>
 
