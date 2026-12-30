@@ -1,3 +1,4 @@
+
 <template>
   <section class="demography-page">
     <div class="page-heading">
@@ -31,7 +32,11 @@
         />
       </label>
 
-      <button class="load-button" @click="charger" :disabled="chargement">
+      <button
+        class="load-button"
+        @click="charger"
+        :disabled="chargement"
+      >
         {{ chargement ? "Chargement…" : "Afficher les données" }}
       </button>
     </div>
@@ -54,10 +59,12 @@
           <span class="summary-label">TERRITOIRE</span>
           <strong>{{ nomTerritoire }}</strong>
         </div>
+
         <div>
           <span class="summary-label">ANNÉE</span>
           <strong>{{ donnees.territoire.annee }}</strong>
         </div>
+
         <div>
           <span class="summary-label">POPULATION TOTALE</span>
           <strong>{{ formater(donnees.populationTotale) }}</strong>
@@ -75,7 +82,9 @@
           </div>
 
           <div class="main-stat">
-            <strong>{{ formaterPourcentage(donnees.immigration.pourcentageImmigres) }}</strong>
+            <strong>
+              {{ formaterPourcentage(donnees.immigration.pourcentageImmigres) }}
+            </strong>
             <span>de la population est immigrée</span>
           </div>
 
@@ -84,10 +93,13 @@
               <span>Immigrés</span>
               <strong>{{ formater(donnees.immigration.immigres) }}</strong>
             </div>
+
             <div class="bar-track">
               <div
                 class="bar-fill gold"
-                :style="{ width: largeur(donnees.immigration.pourcentageImmigres) }"
+                :style="{
+                  width: largeur(donnees.immigration.pourcentageImmigres)
+                }"
               ></div>
             </div>
           </div>
@@ -97,10 +109,13 @@
               <span>Non-immigrés</span>
               <strong>{{ formater(donnees.immigration.nonImmigres) }}</strong>
             </div>
+
             <div class="bar-track">
               <div
                 class="bar-fill muted"
-                :style="{ width: largeur(100 - donnees.immigration.pourcentageImmigres) }"
+                :style="{
+                  width: largeur(100 - donnees.immigration.pourcentageImmigres)
+                }"
               ></div>
             </div>
           </div>
@@ -120,7 +135,9 @@
           </div>
 
           <div class="main-stat">
-            <strong>{{ formaterPourcentage(donnees.nationalite.pourcentageEtrangers) }}</strong>
+            <strong>
+              {{ formaterPourcentage(donnees.nationalite.pourcentageEtrangers) }}
+            </strong>
             <span>de la population est étrangère</span>
           </div>
 
@@ -129,10 +146,13 @@
               <span>Étrangers</span>
               <strong>{{ formater(donnees.nationalite.etrangers) }}</strong>
             </div>
+
             <div class="bar-track">
               <div
                 class="bar-fill gold"
-                :style="{ width: largeur(donnees.nationalite.pourcentageEtrangers) }"
+                :style="{
+                  width: largeur(donnees.nationalite.pourcentageEtrangers)
+                }"
               ></div>
             </div>
           </div>
@@ -142,10 +162,13 @@
               <span>Français</span>
               <strong>{{ formater(donnees.nationalite.francais) }}</strong>
             </div>
+
             <div class="bar-track">
               <div
                 class="bar-fill green"
-                :style="{ width: largeur(100 - donnees.nationalite.pourcentageEtrangers) }"
+                :style="{
+                  width: largeur(100 - donnees.nationalite.pourcentageEtrangers)
+                }"
               ></div>
             </div>
           </div>
@@ -158,6 +181,7 @@
 
       <section class="interpretation-card">
         <h3>Comprendre ces indicateurs</h3>
+
         <div class="definition-grid">
           <div>
             <strong>Immigré</strong>
@@ -166,6 +190,7 @@
               une nationalité étrangère ou acquis la nationalité française.
             </p>
           </div>
+
           <div>
             <strong>Étranger</strong>
             <p>
@@ -174,6 +199,7 @@
             </p>
           </div>
         </div>
+
         <p class="methodology">
           Les catégories « immigrés / non-immigrés » et « Français / étrangers »
           sont deux classifications distinctes. Elles ne doivent pas être
@@ -186,6 +212,7 @@
         <strong>Sources officielles</strong>
         <span>{{ donnees.sources.immigration }}</span>
         <span>{{ donnees.sources.nationalite }}</span>
+
         <a
           href="https://www.insee.fr/fr/statistiques/9005331"
           target="_blank"
@@ -193,6 +220,7 @@
         >
           Données immigration INSEE ↗
         </a>
+
         <a
           href="https://www.insee.fr/fr/statistiques/9005345"
           target="_blank"
@@ -211,9 +239,11 @@ import api from "../services/api";
 
 const type = ref("france");
 const code = ref("F");
+
 const donnees = ref(null);
 const chargement = ref(false);
 const erreur = ref("");
+
 let requeteId = 0;
 
 const placeholderCode = computed(() => ({
@@ -223,19 +253,22 @@ const placeholderCode = computed(() => ({
 }[type.value] || ""));
 
 const nomTerritoire = computed(() => {
-  const noms = {
-    F: "France entière",
-    "44": "Grand Est",
-    "67": "Bas-Rhin",
-    "01001": "Commune 01001"
-  };
+  const territoire = donnees.value?.territoire;
 
-  return noms[donnees.value?.territoire?.code] ||
-    `${donnees.value?.territoire?.typeGeographique} · ${donnees.value?.territoire?.code}`;
+  if (!territoire) {
+    return "";
+  }
+
+  return territoire.nom ||
+    `${territoire.typeGeographique} · ${territoire.code}`;
 });
 
 function formater(valeur) {
-  if (valeur === null || valeur === undefined || !Number.isFinite(Number(valeur))) {
+  if (
+    valeur === null ||
+    valeur === undefined ||
+    !Number.isFinite(Number(valeur))
+  ) {
     return "—";
   }
 
@@ -243,7 +276,11 @@ function formater(valeur) {
 }
 
 function formaterPourcentage(valeur) {
-  if (valeur === null || valeur === undefined || !Number.isFinite(Number(valeur))) {
+  if (
+    valeur === null ||
+    valeur === undefined ||
+    !Number.isFinite(Number(valeur))
+  ) {
     return "—";
   }
 
@@ -255,7 +292,11 @@ function formaterPourcentage(valeur) {
 
 function largeur(valeur) {
   const nombre = Number(valeur);
-  if (!Number.isFinite(nombre)) return "0%";
+
+  if (!Number.isFinite(nombre)) {
+    return "0%";
+  }
+
   return `${Math.max(0, Math.min(100, nombre))}%`;
 }
 
@@ -268,18 +309,54 @@ function changerTerritoire() {
   };
 
   code.value = codes[type.value];
+
   charger();
 }
 
+/**
+ * Récupère le véritable nom du territoire
+ * dans les collections administratives MongoDB.
+ */
+async function rechercherNomTerritoire(codeRecherche) {
+  if (type.value === "france") {
+    return "France entière";
+  }
+
+  try {
+    let response;
+
+    if (type.value === "commune") {
+      response = await api.get(
+        `/communes/${encodeURIComponent(codeRecherche)}`
+      );
+    } else {
+      response = await api.get(
+        `/entites-administratives/${encodeURIComponent(codeRecherche)}`,
+        {
+          params: {
+            type: type.value
+          }
+        }
+      );
+    }
+
+    return response.data?.nom || null;
+  } catch (e) {
+    console.warn(
+      "Impossible de récupérer le nom du territoire :",
+      e.response?.data?.message || e.message
+    );
+
+    return null;
+  }
+}
+
+/**
+ * Charge les statistiques démographiques INSEE 2023
+ * puis récupère le nom officiel du territoire.
+ */
 async function charger() {
   const identifiant = ++requeteId;
-
-  const codes = {
-    france: "F",
-    region: "44",
-    departement: "67",
-    commune: "01001"
-  };
 
   const codeRecherche = type.value === "france"
     ? "F"
@@ -300,14 +377,32 @@ async function charger() {
       : `/demographie/${type.value}/${encodeURIComponent(codeRecherche)}`;
 
     const response = await api.get(endpoint, {
-      params: { annee: 2023 }
+      params: {
+        annee: 2023
+      }
     });
 
-    if (identifiant === requeteId) {
-      donnees.value = response.data;
+    if (identifiant !== requeteId) {
+      return;
     }
+
+    const nom = await rechercherNomTerritoire(codeRecherche);
+
+    if (identifiant !== requeteId) {
+      return;
+    }
+
+    donnees.value = {
+      ...response.data,
+      territoire: {
+        ...response.data.territoire,
+        nom
+      }
+    };
   } catch (e) {
-    if (identifiant !== requeteId) return;
+    if (identifiant !== requeteId) {
+      return;
+    }
 
     erreur.value =
       e.response?.data?.message ||
