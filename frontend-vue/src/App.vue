@@ -75,8 +75,13 @@ vue
           </div>
         </section>
 
+        <Communes v-if="sectionActive === 'Communes'" />
+<Regions v-else-if="sectionActive === 'Régions'" />
+<Statistiques v-else-if="sectionActive === 'Statistiques'" />
+
+
         <ComparateurTerritorial
-          v-if="sectionActive === 'Comparateur'"
+          v-else-if="sectionActive === 'Comparateur'"
           :departements="departements"
         />
 
@@ -539,9 +544,13 @@ vue
 import { computed, onMounted, ref } from "vue";
 import MapFrance from "./components/MapFrance.vue";
 import StatistiquesPopulation from "./components/StatistiquesPopulation.vue";
+import Regions from "./components/Regions.vue";
+import Statistiques from "./components/Statistiques.vue";
+
 import ComparateurTerritorial from "./components/ComparateurTerritorial.vue";
 import SecuriteTerritoriale from "./components/SecuriteTerritoriale.vue";
 import DemographieDiversite from "./components/DemographieDiversite.vue";
+import Communes from "./components/Communes.vue";
 import api from "./services/api";
 
 const navigation = [

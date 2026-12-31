@@ -58,6 +58,26 @@ async function getCommunes(req, res) {
     filtre.comer = req.query.comer;
   }
 
+  const recherche = String(req.query.recherche || "").trim();
+
+  if (recherche.length > 100) {
+    return reponseErreur(
+      res,
+      400,
+      "RECHERCHE_TROP_LONGUE",
+      "La recherche ne peut pas dépasser 100 caractères."
+    );
+  }
+
+  if (recherche) {
+    const terme = recherche.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    filtre.$or = [
+      { nom: { $regex: terme, $options: "i" } },
+      { code: { $regex: `^${terme}`, $options: "i" } }
+    ];
+  }
+
   const total = await Commune.countDocuments(filtre);
 
   const communes = await Commune.find(filtre)
