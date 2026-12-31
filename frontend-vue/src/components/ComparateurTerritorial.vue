@@ -235,8 +235,12 @@ const comparer = async () => {
 
   try {
     const [reponseA, reponseB] = await Promise.all([
-      api.get(`/statistiques/${type}/${codeA.value}`),
-      api.get(`/statistiques/${type}/${codeB.value}`),
+      api.get(`/statistiques/${type}/${codeA.value}`, {
+        params: { annee: 2023 },
+      }),
+      api.get(`/statistiques/${type}/${codeB.value}`, {
+        params: { annee: 2023 },
+      }),
     ]);
 
     statistiquesA.value = reponseA.data.statistiques;
@@ -259,7 +263,7 @@ const comparer = async () => {
 onMounted(async () => {
   try {
     const response = await api.get("/entites-administratives", {
-      params: { type: "region", limit: 100 },
+      params: { type: "region", territoire: "METROPOLE", limit: 100 },
     });
     regions.value = response.data.data ?? [];
   } catch (error) {
